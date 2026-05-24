@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Sistema A TOCA</title>
+
+<style>
+body{font-family:Arial;background:#111;color:white;margin:0}
+header{background:#e50914;padding:20px;text-align:center;font-size:28px;font-weight:bold}
+.container{display:flex;gap:20px;padding:20px}
+.coluna{width:33%;background:#1f1f1f;border-radius:10px;padding:10px}
+.coluna h2{text-align:center}
+.card{background:#2c2c2c;padding:15px;margin-bottom:10px;border-radius:10px}
+button{padding:8px;margin:5px;border:0;border-radius:5px;color:white;cursor:pointer}
+.aceito{background:#28a745}
+.preparo{background:#ff9800}
+.pronto{background:#007bff}
+</style>
+
+</head>
+<body>
+
+<header>🔥 SISTEMA A TOCA - COZINHA</header>
+
+<div class="container">
+  <div class="coluna"><h2>🆕 Novos</h2><div id="novos"></div></div>
+  <div class="coluna"><h2>👨‍🍳 Preparando</h2><div id="preparando"></div></div>
+  <div class="coluna"><h2>✅ Prontos</h2><div id="prontos"></div></div>
+</div>
+
+<audio id="som">
+  <source src="https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg">
+</audio>
+
+<script>
+let totalAnterior = 0
+let statusPedidos = JSON.parse(localStorage.getItem('statusPedidos') || '{}')
+
+async function carregar(){
+  const res = await fetch('/api/pedidos')
+  const pedidos = await res.json()
+
+  if(pedidos.length > totalAnterior){
+    document.getElementById('som').play()
+  }
+
+  totalAnterior = pedidos.length
+
+  let novos = ''
+  let preparando = ''
+  let prontos = ''
+
+  pedidos.forEach(p => {
+    let status = statusPedidos[p.id] || 'Novo'
+
+    let card = `
+      <div class="card">
+        <b>#${p.id}</b><br>
+        Cliente: ${p.cliente}<br>
+        Valor: R$ ${p.valor}<br>
+        Plataforma: ${p.plataforma}<br>
+
+        <button class="aceito" onclick="mudar('${p.id}','Novo')">Novo</button>
+        <button class="preparo" onclick="mudar('${p.id}','Preparando')">Preparando</button>
+        <button class="pronto" onclick="mudar('${p.id}','Pronto')">Pronto</button>
+      </div>
+    `
+
+    if(status === 'Novo') novos += card
+    if(status === 'Preparando') preparando += card
+    if(status === 'Pronto') prontos += card
+  })
+
+  document.getElementById('novos').innerHTML = novos
+  document.getElementById('preparando').innerHTML = preparando
+  document.getElementById('prontos').innerHTML = prontos
+}
+
+function mudar(id, status){
+  statusPedidos[id] = status
+  localStorage.setItem('statusPedidos', JSON.stringify(statusPedidos))
+  carregar()
+}
+
+carregar()
+setInterval(carregar, 3000)
+</script>
+
+</body>
+</html>
